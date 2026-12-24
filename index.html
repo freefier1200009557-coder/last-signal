@@ -1,0 +1,75 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>LAST SIGNAL - آخر إشارة</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#05070c">
+<style>
+*{box-sizing:border-box;margin:0;font-family:Cairo,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#eee;overflow:hidden}
+#app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;background:radial-gradient(at 50% 75%,#3a2410,#0b1120 55%,#05070c);position:relative;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#menu{margin:auto;width:100%;position:relative}#menu img{width:100%;display:block}
+#menu button{position:absolute;left:66%;width:31%;height:7%;opacity:0}
+#bar{display:flex;justify-content:space-between;padding:6px 16px;font-size:13px;direction:ltr}
+#view{flex:1;overflow:auto;padding:14px}
+button,input{font-size:16px;color:#fff;background:#1c2438;border:1px solid #34405e;border-radius:14px;padding:11px 14px}
+.w{display:block;width:100%;margin:8px 0;text-align:right}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;margin-top:30px}
+.ic{background:none;border:0;padding:0;font-size:12px;position:relative}.ic b{display:grid;place-items:center;font-size:29px;width:60px;height:60px;margin:0 auto 4px;border-radius:17px;background:#222c45}
+.dot::after{content:"";position:absolute;top:-3px;right:8px;width:14px;height:14px;border-radius:9px;background:#e11}
+.m{max-width:80%;padding:9px 13px;border-radius:16px;margin:7px 0;background:#263049;width:fit-content}.me{background:#14633f;margin-right:auto}
+#nav{display:flex;justify-content:space-around;padding:8px}#nav button{flex:1;margin:0 6px;background:none;border:0}
+#term{direction:ltr;text-align:left;font-family:monospace;color:#5f8;white-space:pre-wrap;font-size:14px}#term *{font-family:monospace}
+#note{position:absolute;top:40px;left:10px;right:10px;background:#e8e8eeee;color:#111;padding:12px;border-radius:18px;z-index:5}
+.clock{text-align:center;font-size:64px;font-weight:200}.c{text-align:center}
+.photo{height:230px;border-radius:12px;background:linear-gradient(#0c1430,#27324f);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:90px}.photo small{font-size:14px;padding:8px}
+video,.imp{width:100%;border-radius:12px;margin:8px 0}[hidden]{display:none!important}
+</style></head><body><div id="app">
+<div id="menu"><img src="cover.jpg" alt="Last Signal">
+<button style="top:45.7%" aria-label="بدء اللعبة" onclick="start(1)"></button>
+<button style="top:54.7%" aria-label="متابعة اللعب" onclick="start(0)"></button>
+<button style="top:63.1%" aria-label="الإنجازات" onclick="alert('النهايات المفتوحة: '+(ends().join('، ')||'لسه مفيش'))"></button>
+<button style="top:70.7%" aria-label="تعليمات" onclick="alert('المس التطبيقات عشان تفتحها. النقطة الحمرا معناها فيه جديد. دوّر على الأدلة.')"></button></div>
+<div id="bar" hidden><span id="clk">11:47</span><span id="sig">▂▄▆█ 🔋37%</span></div>
+<div id="note" hidden></div><div id="view" hidden></div>
+<div id="nav" hidden><button onclick="home()">⬤ الرئيسية</button><button onclick="menu()">☰ القائمة</button></div></div>
+<script>
+const $=i=>document.getElementById(i),V=$('view');let S,cur,wall='';
+const fresh=()=>({step:0,msgs:[['','مساء الخير... أنت اشتريت الهاتف؟']],log:'',trust:null,news:0,new:'msg'});
+const save=()=>{try{localStorage.ls=JSON.stringify(S)}catch(e){}};
+const ends=()=>{try{return JSON.parse(localStorage.lsEnds||'[]')}catch(e){return[]}};
+let ac;function beep(f=880,d=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}navigator.vibrate&&navigator.vibrate(120)}
+function notify(t){beep();const n=$('note');n.textContent=t;n.hidden=0;clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=1,3500)}
+function show(h,n){cur=n;V.innerHTML=h;V.scrollTop=0}
+function menu(){['bar','view','nav','note'].forEach(i=>$(i).hidden=1);$('menu').hidden=0;speechSynthesis?.cancel()}
+function start(n){let o;try{o=JSON.parse(localStorage.ls)}catch(e){}S=n||!o?fresh():o;save();$('menu').hidden=1;['bar','view','nav'].forEach(i=>$(i).hidden=0);beep(200,.6);
+show(`<div class="clock">11:47</div><p class="c">السبت، 14 ديسمبر</p><h2 class="c" style="margin:40px" dir="ltr">Welcome to your new device.</h2><button class="w c" onclick="home();notify('✉️ رسالة جديدة من رقم مجهول')">🔒 افتح القفل</button>`)}
+const chap=['الهاتف المستعمل','الرقم المجهول','ظهور GHOST_404','الملفات المخفية','تسجيل آدم الأخير','انقطاع الإشارة','الحقيقة'];
+function go(s,app,t){S.step=s;S.new=app;save();notify(t)}
+function home(){speechSynthesis?.cancel();const a=[['msg','✉️','الرسائل'],['call','📞','الهاتف'],['gal','🖼️','المعرض'],['cam','📷','الكاميرا'],['files','📁','الملفات'],['web','🌐','المتصفح'],['rec','🎙️','Recorder'],['set','⚙️','الإعدادات']];if(S.step>0)a.push(['ghost','👻','GHOST']);
+V.style.background=wall;show(`<p class="c">الفصل ${S.step+1}: ${chap[S.step]}</p><div class="grid">${a.map(x=>`<button class="ic ${S.new==x[0]?'dot':''}" onclick="openApp('${x[0]}')"><b>${x[1]}</b>${x[2]}</button>`).join('')}</div>`,'home')}
+function openApp(a){beep(500,.04);if(S.new==a&&a!='call'){S.new='';save()}A[a]()}
+function chat(){show('<h3>رقم مجهول</h3>'+S.msgs.map(m=>`<div class="m ${m[0]}">${m[1]}</div>`).join('')+(S.step==0&&S.msgs.length==1?`<button class="w" onclick="reply('أيوه، مين معايا؟')">أيوه، مين معايا؟</button><button class="w" onclick="reply('... (تجاهل)')">تجاهل</button>`:''),'msg')}
+function reply(t){S.msgs.push(['me',t]);chat();setTimeout(()=>{S.msgs.push(['','أنا صاحبه القديم.']);beep();chat();setTimeout(()=>{S.msgs=[['','⚠️ تم حذف المحادثة']];go(1,'ghost','👻 تطبيق جديد اتثبّت لوحده: GHOST');home()},2500)},1500)}
+const A={
+msg:chat,
+ghost(){if(!S.log)S.log='GHOST_404 connected...\nUnknown session detected.\nACCESS DENIED\nIncoming encrypted message:\n"Someone is watching you."\nType: help\n';
+show(`<div id="term"></div><form onsubmit="cmd(event)" dir="ltr"><input id="in" autocomplete="off" autocapitalize="off" style="width:70%;margin-top:10px"> <button>Run</button></form>`,'ghost');$('term').textContent=S.log},
+files(){if(S.step<2)return show('<h3>الملفات</h3><p>مفيش ملفات ظاهرة.</p>');
+show(`<h3>الملفات</h3><div class="m">📄 ملاحظة آدم: لو بتقرا ده يبقى أنا اختفيت. كلمة السر هي الدقيقة اللي الإشارة ماتت فيها. بص على آخر صورة.</div>`+(S.step==2?`<p>🔒 التسجيل_الأخير.m4a</p><input id="pw" inputmode="numeric" placeholder="4 أرقام"> <button onclick="unlock()">افتح</button>`:'<p>🔓 التسجيل اتنقل على Recorder</p>'))},
+gal(){show(`<h3>المعرض</h3><div class="photo">🗼<small>آخر صورة: برج القاهرة. الإشارة ماتت 11:47</small></div><p>صورك (بتفضل على جهازك بس)</p><input type="file" accept="image/*" onchange="pick(this)"><div id="imp"></div>`)},
+cam(){show(`<h3>الكاميرا</h3><input type="file" accept="image/*" capture="environment" onchange="pick(this,1)"><div id="imp"></div>`)},
+web(){S.news=1;save();show(`<h3>المتصفح</h3><div class="m">📰 2023: اختفاء شاب اسمه آدم. آخر إشارة لموبايله من وسط البلد.</div><div class="m">📰 2020 و2017: نفس الاختفاء. التلاتة اشتروا موبايل مستعمل من نفس المحل.</div>`)},
+rec(){if(S.step<3)return show('<h3>Recorder</h3><p>مفيش تسجيلات.</p>');show(`<h3>تسجيل آدم الأخير</h3><button class="w" onclick="play()">▶️ شغّل</button><p id="tx"></p>`)},
+call(){if(S.step==5){beep(300,1);show(`<div class="c" style="margin-top:60px"><h2>آدم</h2><p>مكالمة واردة...</p></div><button class="w c" style="background:#176b36" onclick="answer()">رد</button><button class="w c" style="background:#8b1520" onclick="home()">ارفض</button>`)}else show('<h3>الهاتف</h3><input id="num" inputmode="tel" placeholder="اكتب رقم"> <button onclick="notify(\'الرقم المطلوب غير متاح... بس حد سمعك\')">اتصال</button>')},
+set(){show(`<h3>الإعدادات</h3><p>المالك: آدم</p><button class="w" onclick="wall='';home()">الخلفية الأصلية</button><button class="w" onclick="menu()">خروج للقائمة</button>`)}};
+function pick(i,c){const f=i.files[0];if(!f)return;const u=URL.createObjectURL(f);$('imp').innerHTML=`<img class="imp" src="${u}"><button class="w">خليها خلفية</button>`+(c&&S.step>3?'<p>...مين اللي واقف وراك في الصورة؟</p>':'');$('imp').querySelector('button').onclick=()=>{wall=`url(${u}) center/cover`;home()}}
+function cmd(e){e.preventDefault();const c=$('in').value.trim().toLowerCase();if(!c)return;let r='Unknown command';
+if(c=='help')r='commands: scan, trace';
+if(c=='scan'){r='Hidden files recovered. Check Files.';if(S.step==1)go(2,'files','📁 ظهرت ملفات مخفية')}
+if(c=='trace'){r=S.step<4?'No signal to trace.':'SOURCE: THIS DEVICE.\nHe is inside the phone.';if(S.step==4){S.step=5;S.new='call';save();$('sig').textContent='✕ لا توجد خدمة 🔋11%';setTimeout(()=>notify('📞 آدم بيتصل بيك... افتح الهاتف'),1500)}}
+S.log+='> '+c+'\n'+r+'\n';save();$('term').textContent=S.log;$('in').value='';V.scrollTop=9999}
+function unlock(){if($('pw').value=='1147'){go(3,'rec','🎙️ تم فك التسجيل');home()}else{beep(100,.4);notify('كلمة السر غلط')}}
+function play(){const t='أنا آدم. لو سامعني، الموبايل ده مش بيتسرق ولا بيضيع، هو اللي بيختار صاحبه. افتح الترمنال واكتب trace. وأوعى ترد لو أنا اتصلت.';$('tx').textContent=t;beep(90,2);try{const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';u.pitch=.4;u.rate=.8;speechSynthesis.speak(u)}catch(e){}if(S.step==3)go(4,'ghost','👻 GHOST مستنيك')}
+function answer(){S.step=6;save();beep(60,2);show(`<p>«متأخر أوي... دلوقتي لازم حد ياخد مكاني.»</p><p dir="ltr">GHOST_404: Trust me. Give me access.</p>
+<button class="w" onclick="end(2)">أثق في GHOST وأديله الصلاحية</button><button class="w" onclick="end(1)">أقفل الموبايل وأكسره وأهرب</button><button class="w" onclick="end(3)">أسأل آدم: إيه اللي حصلك؟</button>${S.news?'<button class="w" onclick="end(4)">أواجهه بالاختفاءات القديمة</button>':''}`)}
+function end(n){const e=[['الهروب','كسرت الموبايل وعرفت إن المحل هو المصيدة، وهربت. بس تليفونك الشخصي رن: 11:47.'],['GHOST كان معاك','GHOST طلعت أخت آدم. قطعت الإشارة قبل ما تاخدك.'],['سر آدم','آدم ما ماتش. اتحبس جوه الإشارة، ومحتاج بديل... وأنت سألت.'],['السجل','السرية: كل 3 سنين الموبايل بيرجع المحل ومعاه ضحية. أنت أول واحد يمسحه.']][n-1],l=ends();if(!l.includes(e[0]))l.push(e[0]);try{localStorage.lsEnds=JSON.stringify(l);localStorage.removeItem('ls')}catch(x){}show(`<h2 class="c">${e[0]}</h2><p class="c" style="margin:30px 0">${e[1]}</p><button class="w c" onclick="menu()">القائمة</button>`)}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
