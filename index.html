@@ -30,7 +30,7 @@ video,.imp{width:100%;border-radius:12px;margin:8px 0}[hidden]{display:none!impo
 <button onclick="start(1)">بدء اللعبة</button>
 <button onclick="start(0)">متابعة اللعب</button>
 <button onclick="alert('النهايات المفتوحة: '+(ends().join('، ')||'لسه مفيش'))">الإنجازات</button>
-<button onclick="alert('المس التطبيقات عشان تفتحها. النقطة الحمرا معناها فيه جديد. دوّر على الأدلة.')">تعليمات</button></div></div>
+<button onclick="alert('المس التطبيقات عشان تفتحها. النقطة الحمرا معناها فيه جديد. دوّر على الأدلة.')">تعليمات</button><p style="font-size:11px;text-align:center">موديل الحمام: <a style="color:#9cf" href="https://sketchfab.com/3d-models/the-bathroom-free-d5e5035dda434b8d9beaa7271f1c85fc">The Bathroom (Free)</a> by Evan, <a style="color:#9cf" href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (صور مصغّرة)</p></div></div>
 <div id="bar" hidden><span id="clk">11:47</span><span id="sig">▂▄▆█ 🔋37%</span></div>
 <div id="note" hidden></div><div id="view" hidden></div>
 <div id="nav" hidden><button onclick="home()">⬤ الرئيسية</button><button onclick="walk()">🚶 الشقة</button><button onclick="menu()">☰ القائمة</button></div></div>
@@ -100,9 +100,36 @@ cx.fillStyle='#030305';cx.fillRect(0,0,360,100);cx.fillStyle='#0d0906';cx.fillRe
 const Z=[],fl=Math.random()<.02?.4:1;
 for(let i=0;i<360;i++){const a=P.a-.72+i*.004;let r=0,x,y;do{r+=.02;x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r}while(!wall2(x,y)&&r<12);
 const z=r*Math.cos(a-P.a);Z[i]=z;const h=200/z,l=Math.max(0,1-z/5.5)*fl*(1-Math.abs(i-180)/300),e=(x+y)*4%1<.08?.6:1;cx.fillStyle=`rgb(${120*l*e|0},${100*l*e|0},${80*l*e|0})`;cx.fillRect(i,100-h/2,1,h)}
-[[8.5,1.5,'📱'],[2.5,1.5,'📄'],[G.x,G.y,'g']].map(o=>({o,r:near(o[0],o[1])})).sort((a,b)=>b.r-a.r).forEach(({o,r})=>{let a=Math.atan2(o[1]-P.y,o[0]-P.x)-P.a;a=Math.atan2(Math.sin(a),Math.cos(a));const i=180+a/.004|0;if(Math.abs(a)>.8||r>Z[Math.max(0,Math.min(359,i))]+.2)return;const s=200/r;
+[[9.5,7.5,'🚪'],[8.5,1.5,'📱'],[2.5,1.5,'📄'],[G.x,G.y,'g']].map(o=>({o,r:near(o[0],o[1])})).sort((a,b)=>b.r-a.r).forEach(({o,r})=>{let a=Math.atan2(o[1]-P.y,o[0]-P.x)-P.a;a=Math.atan2(Math.sin(a),Math.cos(a));const i=180+a/.004|0;if(Math.abs(a)>.8||r>Z[Math.max(0,Math.min(359,i))]+.2)return;const s=200/r;
 if(o[2]=='g'){if(G.wait<0)face(i,100,s)}else{cx.font=(s*.25|0)+'px serif';cx.textAlign='center';cx.fillText(o[2],i,100+s*.3)}})}
 const lock=start,out=menu;
 start=n=>{try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}lock(n);walk()};
 menu=()=>{cancelAnimationFrame(raf);$('world').hidden=1;out()};
+</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+let T,br,bt,inB=0;const cv3=document.createElement('canvas');cv3.style.cssText='position:absolute;inset:0;image-rendering:auto';cv3.hidden=true;$('world').insertBefore(cv3,$('say'));
+function setup(){const r=new THREE.WebGLRenderer({canvas:cv3,antialias:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(70,1,.05,30);c.rotation.order='YXZ';
+const l=new THREE.SpotLight(0xfff0d0,1.6,9,.65,.6);l.target.position.set(0,0,-1);c.add(l,l.target);s.add(c,new THREE.AmbientLight(0x334055,.35));
+const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d');x.fillStyle='#050507';x.beginPath();x.ellipse(128,100,60,85,0,0,7);x.fill();x.fillRect(55,150,146,106);x.fillStyle='#f22';x.fillRect(96,80,20,10);x.fillRect(140,80,20,10);
+const gh=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(g)}));gh.scale.set(1.5,1.5,1);s.add(gh);
+T={r,s,c,l,gh};say('بيحمّل الحمام...');
+new THREE.GLTFLoader().load('bathroom.glb',m=>{s.add(m.scene);m.scene.updateMatrixWorld(true);const v=new THREE.Vector3();m.scene.traverse(o=>{if(o.isMesh&&new THREE.Box3().setFromObject(o).getCenter(v).z>1.2)o.visible=false});if(inB)say('فيه حاجة غلط في الحمام...')},undefined,()=>{say('الحمام ما حمّلش. اتأكد إن bathroom.glb مرفوع.')})}
+function bath(){if(!window.THREE||!THREE.GLTFLoader)return say('محتاج نت عشان الحمام يفتح');cancelAnimationFrame(raf);
+try{if(!T)setup()}catch(e){T=null;raf=requestAnimationFrame(loop);return say('الموبايل مش مشغّل الـ3D')}
+inB=1;cv3.hidden=false;cx.canvas.style.visibility='hidden';for(const k in K)K[k]=0;
+T.c.position.set(0,1.6,.3);T.c.rotation.y=0;T.gh.visible=false;bt=0;T.last=performance.now();br=requestAnimationFrame(bloop)}
+function leave(){inB=0;cancelAnimationFrame(br);cv3.hidden=true;cx.canvas.style.visibility=''}
+function bloop(t){br=requestAnimationFrame(bloop);const d=Math.min((t-T.last)/1000,.05);T.last=t;bt+=d;const{r,s,c,l,gh}=T;
+const w=cv3.parentNode.clientWidth,H=cv3.parentNode.clientHeight;if(cv3.clientWidth!=w||cv3.clientHeight!=H){r.setSize(w,H);c.aspect=w/H;c.updateProjectionMatrix()}
+c.rotation.y+=((K.l||0)-(K.r||0))*1.8*d;const v=((K.f||0)-(K.b||0))*1.4*d,p=c.position;
+p.x=Math.max(-2,Math.min(2,p.x-Math.sin(c.rotation.y)*v));p.z=Math.max(-2.4,Math.min(.5,p.z-Math.cos(c.rotation.y)*v));
+l.intensity=Math.random()<.03?.2:1.6;
+if(bt>12&&!gh.visible){gh.visible=true;gh.position.set(p.x+Math.sin(c.rotation.y)*2,1.4,p.z+Math.cos(c.rotation.y)*2);beep(50,.8);say('حد وراك.')}
+if(gh.visible){const q=p.clone().sub(gh.position);q.y=0;const m=q.length();gh.position.addScaledVector(q.normalize(),.3*d);if(m<.7){leave();raf=requestAnimationFrame(loop);return jump()}}
+r.render(s,c)}
+const w0=walk,m0=menu,u0=$('use').onclick;
+walk=()=>{leave();w0()};menu=()=>{leave();m0()};
+$('use').onclick=()=>{if(inB)walk();else if(near(9.5,7.5)<1.3)bath();else u0()};
 </script></body></html>
