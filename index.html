@@ -1,135 +1,48 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>آخر إشارة</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#05070c">
-<style>
-*{box-sizing:border-box;margin:0;font-family:Cairo,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#000;color:#eee;overflow:hidden}
-#app{height:100%;margin:auto;display:flex;flex-direction:column;background:radial-gradient(at 50% 75%,#3a2410,#0b1120 55%,#05070c);position:relative;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#menu{margin:auto;width:100%;position:relative}#menu img{width:100%;display:block}
-#menu button{display:block;width:90%;margin:10px auto;font-weight:700}#menu button:first-of-type{background:#a3111c}
-#world{position:fixed;inset:0;z-index:4;background:#000;touch-action:none;user-select:none}#world canvas{width:100%;height:100%;image-rendering:pixelated}
-#pad{position:absolute;bottom:12px;left:14px;display:grid;grid-template-columns:repeat(3,68px);grid-auto-rows:54px;gap:5px;direction:ltr}#pad button,#use{font-size:26px;background:#fff2;touch-action:none}
-#use{position:absolute;bottom:50px;right:16px;width:92px;height:92px;border-radius:50%}#say{position:absolute;top:30px;width:100%;text-align:center;text-shadow:0 0 6px #000;padding:0 12px}
-#bar{display:flex;justify-content:space-between;padding:6px 16px;font-size:13px;direction:ltr}
-#view{flex:1;overflow:auto;padding:14px}
-button,input{font-size:16px;color:#fff;background:#1c2438;border:1px solid #34405e;border-radius:14px;padding:11px 14px}
-.w{display:block;width:100%;margin:8px 0;text-align:right}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;margin-top:30px}
-.ic{background:none;border:0;padding:0;font-size:12px;position:relative}.ic b{display:grid;place-items:center;font-size:29px;width:60px;height:60px;margin:0 auto 4px;border-radius:17px;background:#222c45}
-.dot::after{content:"";position:absolute;top:-3px;right:8px;width:14px;height:14px;border-radius:9px;background:#e11}
-.m{max-width:80%;padding:9px 13px;border-radius:16px;margin:7px 0;background:#263049;width:fit-content}.me{background:#14633f;margin-right:auto}
-#nav{display:flex;justify-content:space-around;padding:8px}#nav button{flex:1;margin:0 6px;background:none;border:0}
-#term{direction:rtl;text-align:right;font-family:monospace;color:#5f8;white-space:pre-wrap;font-size:14px}#term *{font-family:monospace}
-#note{position:absolute;top:40px;left:10px;right:10px;background:#e8e8eeee;color:#111;padding:12px;border-radius:18px;z-index:5}
-.clock{text-align:center;font-size:64px;font-weight:200}.c{text-align:center}
-.photo{height:230px;border-radius:12px;background:linear-gradient(#0c1430,#27324f);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:90px}.photo small{font-size:14px;padding:8px}
-video,.imp{width:100%;border-radius:12px;margin:8px 0}[hidden]{display:none!important}
-@media(orientation:landscape){#menu:not([hidden]){display:flex;align-items:center;justify-content:center;gap:16px;height:100%}#menu img{width:auto;max-width:65%;max-height:100%}#menu div{width:30%}.grid{grid-template-columns:repeat(8,1fr);margin-top:10px}.clock{font-size:36px}#view{padding:6px 14px}}
-</style></head><body><div id="app">
-<div id="menu"><img src="cover.jpg" alt="Last Signal"><div>
-<button onclick="start(1)">بدء اللعبة</button>
-<button onclick="start(0)">متابعة اللعب</button>
-<button onclick="alert('النهايات المفتوحة: '+(ends().join('، ')||'لسه مفيش'))">الإنجازات</button>
-<button onclick="alert('المس التطبيقات عشان تفتحها. النقطة الحمرا معناها فيه جديد. دوّر على الأدلة.')">تعليمات</button><p style="font-size:11px;text-align:center">موديل الحمام: <a style="color:#9cf" href="https://sketchfab.com/3d-models/the-bathroom-free-d5e5035dda434b8d9beaa7271f1c85fc">The Bathroom (Free)</a> by Evan, <a style="color:#9cf" href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (صور مصغّرة)</p></div></div>
-<div id="bar" hidden><span id="clk">11:47</span><span id="sig">▂▄▆█ 🔋37%</span></div>
-<div id="note" hidden></div><div id="view" hidden></div>
-<div id="nav" hidden><button onclick="home()">⬤ الرئيسية</button><button onclick="walk()">🚶 الشقة</button><button onclick="menu()">☰ القائمة</button></div></div>
-<script>
-const $=i=>document.getElementById(i),V=$('view');let S,cur,wall='';
-const fresh=()=>({step:0,msgs:[['','مساء الخير... أنت اشتريت الهاتف؟']],log:'',trust:null,news:0,new:'msg'});
-const save=()=>{try{localStorage.ls=JSON.stringify(S)}catch(e){}};
-const ends=()=>{try{return JSON.parse(localStorage.lsEnds||'[]')}catch(e){return[]}};
-let ac;function beep(f=880,d=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}navigator.vibrate&&navigator.vibrate(120)}
-function notify(t){beep();const n=$('note');n.textContent=t;n.hidden=0;clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=1,3500)}
-function show(h,n){cur=n;V.innerHTML=h;V.scrollTop=0}
-function menu(){['bar','view','nav','note'].forEach(i=>$(i).hidden=1);$('menu').hidden=0;window.speechSynthesis?.cancel()}
-function start(n){let o;try{o=JSON.parse(localStorage.ls)}catch(e){}S=n||!o?fresh():o;save();$('menu').hidden=1;['bar','view','nav'].forEach(i=>$(i).hidden=0);beep(200,.6);
-show(`<div class="clock">11:47</div><p class="c">السبت، 14 ديسمبر</p><h2 class="c" style="margin:20px">أهلًا بيك في موبايلك الجديد</h2><button class="w c" onclick="home();notify('✉️ رسالة جديدة من رقم مجهول')">🔒 افتح القفل</button>`)}
-const chap=['الهاتف المستعمل','الرقم المجهول','ظهور الشبح','الملفات المخفية','تسجيل آدم الأخير','انقطاع الإشارة','الحقيقة'];
-function go(s,app,t){S.step=s;S.new=app;save();notify(t)}
-function home(){window.speechSynthesis?.cancel();const a=[['msg','✉️','الرسائل'],['call','📞','الهاتف'],['gal','🖼️','المعرض'],['cam','📷','الكاميرا'],['files','📁','الملفات'],['web','🌐','المتصفح'],['rec','🎙️','المسجّل'],['set','⚙️','الإعدادات']];if(S.step>0)a.push(['ghost','👻','الشبح']);
-V.style.background=wall;show(`<p class="c">الفصل ${S.step+1}: ${chap[S.step]}</p><div class="grid">${a.map(x=>`<button class="ic ${S.new==x[0]?'dot':''}" onclick="openApp('${x[0]}')"><b>${x[1]}</b>${x[2]}</button>`).join('')}</div>`,'home')}
-function openApp(a){beep(500,.04);if(S.new==a&&a!='call'){S.new='';save()}A[a]()}
-function chat(){show('<h3>رقم مجهول</h3>'+S.msgs.map(m=>`<div class="m ${m[0]}">${m[1]}</div>`).join('')+(S.step==0&&S.msgs.length==1?`<button class="w" onclick="reply('أيوه، مين معايا؟')">أيوه، مين معايا؟</button><button class="w" onclick="reply('... (تجاهل)')">تجاهل</button>`:''),'msg')}
-function reply(t){S.msgs.push(['me',t]);chat();setTimeout(()=>{S.msgs.push(['','أنا صاحبه القديم.']);beep();chat();setTimeout(()=>{S.msgs=[['','⚠️ تم حذف المحادثة']];go(1,'ghost','👻 تطبيق جديد اتثبّت لوحده: الشبح');home()},2500)},1500)}
-const A={
-msg:chat,
-ghost(){if(!S.log)S.log='الشبح اتصل...\nفيه حد غريب على الخط.\nالدخول مرفوض\nرسالة مشفرة: «فيه حد بيراقبك»\nاكتب: مساعدة\n';
-show(`<div id="term"></div><form onsubmit="cmd(event)"><input id="in" autocomplete="off" autocapitalize="off" style="width:70%;margin-top:10px"> <button>نفّذ</button></form>`,'ghost');$('term').textContent=S.log},
-files(){if(S.step<2)return show('<h3>الملفات</h3><p>مفيش ملفات ظاهرة.</p>');
-show(`<h3>الملفات</h3><div class="m">📄 ملاحظة آدم: لو بتقرا ده يبقى أنا اختفيت. كلمة السر هي الدقيقة اللي الإشارة ماتت فيها. بص على آخر صورة.</div>`+(S.step==2?`<p>🔒 التسجيل الأخير</p><input id="pw" inputmode="numeric" placeholder="4 أرقام"> <button onclick="unlock()">افتح</button>`:'<p>🔓 التسجيل اتنقل على المسجّل</p>'))},
-gal(){show(`<h3>المعرض</h3><div class="photo">🗼<small>آخر صورة: برج القاهرة. الإشارة ماتت 11:47</small></div><p>صورك (بتفضل على جهازك بس)</p><input type="file" accept="image/*" onchange="pick(this)"><div id="imp"></div>`)},
-cam(){show(`<h3>الكاميرا</h3><input type="file" accept="image/*" capture="environment" onchange="pick(this,1)"><div id="imp"></div>`)},
-web(){S.news=1;save();show(`<h3>المتصفح</h3><div class="m">📰 2023: اختفاء شاب اسمه آدم. آخر إشارة لموبايله من وسط البلد.</div><div class="m">📰 2020 و2017: نفس الاختفاء. التلاتة اشتروا موبايل مستعمل من نفس المحل.</div>`)},
-rec(){if(S.step<3)return show('<h3>المسجّل</h3><p>مفيش تسجيلات.</p>');show(`<h3>تسجيل آدم الأخير</h3><button class="w" onclick="play()">▶️ شغّل</button><p id="tx"></p>`)},
-call(){if(S.step==5){beep(300,1);show(`<div class="c" style="margin-top:60px"><h2>آدم</h2><p>مكالمة واردة...</p></div><button class="w c" style="background:#176b36" onclick="answer()">رد</button><button class="w c" style="background:#8b1520" onclick="home()">ارفض</button>`)}else show('<h3>الهاتف</h3><input id="num" inputmode="tel" placeholder="اكتب رقم"> <button onclick="notify(\'الرقم المطلوب غير متاح... بس حد سمعك\')">اتصال</button>')},
-set(){show(`<h3>الإعدادات</h3><p>المالك: آدم</p><button class="w" onclick="wall='';home()">الخلفية الأصلية</button><button class="w" onclick="menu()">خروج للقائمة</button>`)}};
-function pick(i,c){const f=i.files[0];if(!f)return;const u=URL.createObjectURL(f);$('imp').innerHTML=`<img class="imp" src="${u}"><button class="w">خليها خلفية</button>`+(c&&S.step>3?'<p>...مين اللي واقف وراك في الصورة؟</p>':'');$('imp').querySelector('button').onclick=()=>{wall=`url(${u}) center/cover`;home()}}
-function cmd(e){e.preventDefault();const c=$('in').value.trim().toLowerCase();if(!c)return;let r='أمر مش معروف';
-if(c=='مساعدة')r='الأوامر: فحص ، تتبع';
-if(c=='فحص'){r='رجّعت الملفات المستخبية. افتح الملفات.';if(S.step==1)go(2,'files','📁 ظهرت ملفات مخفية')}
-if(c=='تتبع'){r=S.step<4?'مفيش إشارة أتتبعها.':'المصدر: الموبايل ده.\nهو جوه الموبايل.';if(S.step==4){S.step=5;S.new='call';save();$('sig').textContent='✕ لا توجد خدمة 🔋11%';setTimeout(()=>notify('📞 آدم بيتصل بيك... افتح الهاتف'),1500)}}
-S.log+='> '+c+'\n'+r+'\n';save();$('term').textContent=S.log;$('in').value='';V.scrollTop=9999}
-function unlock(){if($('pw').value=='1147'){go(3,'rec','🎙️ تم فك التسجيل');home()}else{beep(100,.4);notify('كلمة السر غلط')}}
-function play(){const t='أنا آدم. لو سامعني، الموبايل ده مش بيتسرق ولا بيضيع، هو اللي بيختار صاحبه. افتح الترمنال واكتب تتبع. وأوعى ترد لو أنا اتصلت.';$('tx').textContent=t;beep(90,2);try{const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';u.pitch=.4;u.rate=.8;speechSynthesis.speak(u)}catch(e){}if(S.step==3)go(4,'ghost','👻 الشبح مستنيك')}
-function answer(){S.step=6;save();beep(60,2);show(`<p>«متأخر أوي... دلوقتي لازم حد ياخد مكاني.»</p><p>الشبح: ثق فيّا. إديني الصلاحية.</p>
-<button class="w" onclick="end(2)">أثق في الشبح وأديله الصلاحية</button><button class="w" onclick="end(1)">أقفل الموبايل وأكسره وأهرب</button><button class="w" onclick="end(3)">أسأل آدم: إيه اللي حصلك؟</button>${S.news?'<button class="w" onclick="end(4)">أواجهه بالاختفاءات القديمة</button>':''}`)}
-function end(n){const e=[['الهروب','كسرت الموبايل وعرفت إن المحل هو المصيدة، وهربت. بس تليفونك الشخصي رن: 11:47.'],['الشبح كان معاك','الشبح طلع أخت آدم. قطعت الإشارة قبل ما تاخدك.'],['سر آدم','آدم ما ماتش. اتحبس جوه الإشارة، ومحتاج بديل... وأنت سألت.'],['السجل','السرية: كل 3 سنين الموبايل بيرجع المحل ومعاه ضحية. أنت أول واحد يمسحه.']][n-1],l=ends();if(!l.includes(e[0]))l.push(e[0]);try{localStorage.lsEnds=JSON.stringify(l);localStorage.removeItem('ls')}catch(x){}show(`<h2 class="c">${e[0]}</h2><p class="c" style="margin:30px 0">${e[1]}</p><button class="w c" onclick="menu()">القائمة</button>`)}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script><div id="world" hidden><canvas width="360" height="200"></canvas><div id="say"></div>
-<div id="pad"><span></span><button data-k="f">▲</button><span></span><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div><button id="use">✋</button></div>
-<script>
-const M=['###########','#....#....#','#....#....#','#.##.....##','#....#....#','###.###.###','#....#....#','#.........#','###########'],
-cx=$('world').firstChild.getContext('2d'),K={};let P,G,raf,last,beat,scare=0;
-const wall2=(x,y)=>M[y|0]?.[x|0]!='.';
-const say=t=>$('say').textContent=t;
-document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);K[b.dataset.k]=1};b.onpointerup=b.onpointercancel=()=>K[b.dataset.k]=0;b.oncontextmenu=e=>e.preventDefault()});
-function walk(){cancelAnimationFrame(raf);$('world').hidden=0;P={x:1.5,y:7.5,a:-.6};G={x:8.5,y:6.5,wait:8};scare=0;for(const k in K)K[k]=0;last=performance.now();beat=0;
-say(S.step?'إنت في الشقة. ارجع للموبايل... وخلي بالك.':'الكهربا قطعت. دوّر على الموبايل المستعمل ودوس ✋');raf=requestAnimationFrame(loop)}
-const near=(x,y)=>Math.hypot(P.x-x,P.y-y);
-$('use').onclick=()=>{if(near(8.5,1.5)<1.3){cancelAnimationFrame(raf);$('world').hidden=1;beep(900,.3)}else if(near(2.5,1.5)<1.3){say('ورقة بخط إيد: «الساعة وقفت على 11:47»');beep(150,.5)}else say('مفيش حاجة هنا')};
-function jump(){scare=1.3;beep(60,1);try{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1400,ac.currentTime);o.frequency.linearRampToValueAtTime(90,ac.currentTime+1);g.gain.value=.25;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1)}catch(e){}navigator.vibrate&&navigator.vibrate([300,80,500])}
-function face(x,y,s){cx.fillStyle='#050507';cx.beginPath();cx.ellipse(x,y,s*.3,s*.45,0,0,7);cx.fill();cx.fillRect(x-s*.35,y+s*.2,s*.7,s*.6);cx.fillStyle='#f11';cx.fillRect(x-s*.15,y-s*.12,s*.08,s*.05);cx.fillRect(x+s*.07,y-s*.12,s*.08,s*.05);for(let i=0;i<7;i++)cx.fillRect(x-s*.16+i*s*.048,y+s*.1,s*.025,s*.07)}
-function loop(t){const d=Math.min((t-last)/1000,.05);last=t;raf=requestAnimationFrame(loop);
-if(scare>0){scare-=d;cx.fillStyle='#300';cx.fillRect(0,0,360,200);face(180+Math.random()*10-5,90,200);if(scare<=0){walk();say('صحيت في أول الشقة... هو لسه هنا.')}return}
-P.a+=((K.r||0)-(K.l||0))*2*d;const v=((K.f||0)-(K.b||0))*1.7*d,nx=P.x+Math.cos(P.a)*v,ny=P.y+Math.sin(P.a)*v;
-if(!wall2(nx+Math.sign(nx-P.x)*.15,P.y))P.x=nx;if(!wall2(P.x,ny+Math.sign(ny-P.y)*.15))P.y=ny;
-const gd=near(G.x,G.y);if((G.wait-=d)<0){const s=(.35+S.step*.05)*d/gd;G.x+=(P.x-G.x)*s;G.y+=(P.y-G.y)*s;if(gd<.5)return jump()}
-if((beat-=d)<0&&G.wait<0){beep(55,.12);beat=Math.max(.35,gd/4)}
-cx.fillStyle='#030305';cx.fillRect(0,0,360,100);cx.fillStyle='#0d0906';cx.fillRect(0,100,360,100);
-const Z=[],fl=Math.random()<.02?.4:1;
-for(let i=0;i<360;i++){const a=P.a-.72+i*.004;let r=0,x,y;do{r+=.02;x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r}while(!wall2(x,y)&&r<12);
-const z=r*Math.cos(a-P.a);Z[i]=z;const h=200/z,l=Math.max(0,1-z/5.5)*fl*(1-Math.abs(i-180)/300),e=(x+y)*4%1<.08?.6:1;cx.fillStyle=`rgb(${120*l*e|0},${100*l*e|0},${80*l*e|0})`;cx.fillRect(i,100-h/2,1,h)}
-[[9.5,7.5,'🚪'],[8.5,1.5,'📱'],[2.5,1.5,'📄'],[G.x,G.y,'g']].map(o=>({o,r:near(o[0],o[1])})).sort((a,b)=>b.r-a.r).forEach(({o,r})=>{let a=Math.atan2(o[1]-P.y,o[0]-P.x)-P.a;a=Math.atan2(Math.sin(a),Math.cos(a));const i=180+a/.004|0;if(Math.abs(a)>.8||r>Z[Math.max(0,Math.min(359,i))]+.2)return;const s=200/r;
-if(o[2]=='g'){if(G.wait<0)face(i,100,s)}else{cx.font=(s*.25|0)+'px serif';cx.textAlign='center';cx.fillText(o[2],i,100+s*.3)}})}
-const lock=start,out=menu;
-start=n=>{try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}lock(n);walk()};
-menu=()=>{cancelAnimationFrame(raf);$('world').hidden=1;out()};
-</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>آخر إشارة</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05070c">
+<style>*{box-sizing:border-box;margin:0;font-family:Cairo,Tahoma,sans-serif}html,body{height:100%;background:#000;color:#eee;overflow:hidden;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}button,input{font-size:16px;color:#fff;background:#1c2438dd;border:1px solid #556;border-radius:12px;padding:9px 16px;margin:4px}
+.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070cf2;z-index:3;text-align:center;padding:10px;overflow:auto}
+.full img{max-height:55vh;max-width:100%}#tape{filter:sepia(.5) contrast(1.2);background:repeating-linear-gradient(#111 0 2px,#000 2px 4px)}
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:4;background:#000d;display:flex;gap:12px;align-items:center;padding:8px 14px}#dlg img{height:42vh;border-radius:10px}#dlg p{flex:1;font-size:18px}
+#pad{position:fixed;left:12px;bottom:10px;direction:ltr;display:grid;grid-template-columns:repeat(3,60px);grid-auto-rows:48px;z-index:1}#pad button{touch-action:none;margin:2px;padding:0}
+#bag{position:fixed;right:14px;bottom:14px;font-size:30px;z-index:1}#goal{position:fixed;top:6px;width:100%;text-align:center;text-shadow:0 0 5px #000;z-index:1}[hidden]{display:none!important}</style></head><body>
+<canvas id="c"></canvas><div id="goal"></div><div id="pad" hidden><i></i><button data-k="f">▲</button><i></i><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div><button id="bag" hidden onclick="phone()">🎒</button>
+<div id="s" class="full"></div><div id="dlg" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-let T,br,bt,inB=0;const cv3=document.createElement('canvas');cv3.style.cssText='position:absolute;inset:0;image-rendering:auto';cv3.hidden=true;$('world').insertBefore(cv3,$('say'));
-function setup(){const r=new THREE.WebGLRenderer({canvas:cv3,antialias:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,1.5));
-const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(70,1,.05,30);c.rotation.order='YXZ';
-const l=new THREE.SpotLight(0xfff0d0,1.6,9,.65,.6);l.target.position.set(0,0,-1);c.add(l,l.target);s.add(c,new THREE.AmbientLight(0x334055,.35));
-const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d');x.fillStyle='#050507';x.beginPath();x.ellipse(128,100,60,85,0,0,7);x.fill();x.fillRect(55,150,146,106);x.fillStyle='#f22';x.fillRect(96,80,20,10);x.fillRect(140,80,20,10);
-const gh=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(g)}));gh.scale.set(1.5,1.5,1);s.add(gh);
-T={r,s,c,l,gh};say('بيحمّل الحمام...');
-new THREE.GLTFLoader().load('bathroom.glb',m=>{s.add(m.scene);m.scene.updateMatrixWorld(true);const v=new THREE.Vector3();m.scene.traverse(o=>{if(o.isMesh&&new THREE.Box3().setFromObject(o).getCenter(v).z>1.2)o.visible=false});if(inB)say('فيه حاجة غلط في الحمام...')},undefined,()=>{say('الحمام ما حمّلش. اتأكد إن bathroom.glb مرفوع.')})}
-function bath(){if(!window.THREE||!THREE.GLTFLoader)return say('محتاج نت عشان الحمام يفتح');cancelAnimationFrame(raf);
-try{if(!T)setup()}catch(e){T=null;raf=requestAnimationFrame(loop);return say('الموبايل مش مشغّل الـ3D')}
-inB=1;cv3.hidden=false;cx.canvas.style.visibility='hidden';for(const k in K)K[k]=0;
-T.c.position.set(0,1.6,.3);T.c.rotation.y=0;T.gh.visible=false;bt=0;T.last=performance.now();br=requestAnimationFrame(bloop)}
-function leave(){inB=0;cancelAnimationFrame(br);cv3.hidden=true;cx.canvas.style.visibility=''}
-function bloop(t){br=requestAnimationFrame(bloop);const d=Math.min((t-T.last)/1000,.05);T.last=t;bt+=d;const{r,s,c,l,gh}=T;
-const w=cv3.parentNode.clientWidth,H=cv3.parentNode.clientHeight;if(cv3.clientWidth!=w||cv3.clientHeight!=H){r.setSize(w,H);c.aspect=w/H;c.updateProjectionMatrix()}
-c.rotation.y+=((K.l||0)-(K.r||0))*1.8*d;const v=((K.f||0)-(K.b||0))*1.4*d,p=c.position;
-p.x=Math.max(-2,Math.min(2,p.x-Math.sin(c.rotation.y)*v));p.z=Math.max(-2.4,Math.min(.5,p.z-Math.cos(c.rotation.y)*v));
-l.intensity=Math.random()<.03?.2:1.6;
-if(bt>12&&!gh.visible){gh.visible=true;gh.position.set(p.x+Math.sin(c.rotation.y)*2,1.4,p.z+Math.cos(c.rotation.y)*2);beep(50,.8);say('حد وراك.')}
-if(gh.visible){const q=p.clone().sub(gh.position);q.y=0;const m=q.length();gh.position.addScaledVector(q.normalize(),.3*d);if(m<.7){leave();raf=requestAnimationFrame(loop);return jump()}}
-r.render(s,c)}
-const w0=walk,m0=menu,u0=$('use').onclick;
-walk=()=>{leave();w0()};menu=()=>{leave();m0()};
-$('use').onclick=()=>{if(inB)walk();else if(near(9.5,7.5)<1.3)bath();else u0()};
+const $=i=>document.getElementById(i),K={},ss=window.speechSynthesis;let stage='',ac;
+const get=()=>{try{return +localStorage.sami||0}catch(e){return 0}},put=n=>{try{localStorage.sami=n}catch(e){}};
+function beep(f,d=.2){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const V={sami:['سامي',.9,1],unknown:['المجهول',.1,.7],sara:['سارة',1.3,1],mina:['مينا',2,1.1],n:['',1,1]};
+function voice(w,t){if(!ss)return;try{ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';u.pitch=V[w][1];u.rate=V[w][2];ss.speak(u)}catch(e){}}
+function screen_(h,cls=''){const s=$('s');s.className='full';s.id='s';s.style.cssText='';s.innerHTML=h;s.hidden=false;if(cls)s.style.background=cls}
+const btn=(t,f)=>`<button onclick="${f}">${t}</button>`,hide=()=>$('s').hidden=true;
+function talk(lines,done){let i=0;const d=$('dlg');d.hidden=false;const next=()=>{if(i>=lines.length){d.hidden=true;d.onclick=null;ss&&ss.cancel();return done&&done()}const[w,t]=lines[i++];d.innerHTML=(w=='n'?'':`<img src="${w}.jpg" alt="">`)+`<p><b>${V[w][0]}</b><br>${t}<br><small>المس للتكملة</small></p>`;voice(w,t)};d.onclick=next;next()}
+function menu(){screen_(`<img src="cover.jpg" alt="آخر إشارة"><div>${btn('ابدأ من الأول','start(0)')}${btn('كمّل','start(get())')}${matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches?'':btn('📲 تثبيت اللعبة','install()')}</div><small>الصالة: <a style="color:#9cf" href="https://sketchfab.com/3d-models/the-great-drawing-room-feb9ad17e042418c8e759b81e3b2e5d7">The Great Drawing Room</a> by The Hallwyl Museum, <a style="color:#9cf" href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (نسخة مخففة)</small>`)}
+function start(n){beep(200,.5);try{document.documentElement.requestFullscreen().then(()=>window.screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}[intro,unbox,house,family][n]()}
+const tape=[['sami','سامي عايش لوحده، وحلمه موبايل تمنه ٢١٠ ألف جنيه.'],['sami','ما كانش معاه فلوس. أخد قرض من البنك: ٢٠٠ ألف.'],['sami','ناقص ١٠ آلاف... سرقهم من راجل معدّي في الشارع.'],['unknown','بس كان فيه حد شايف كل حاجة.']];
+function intro(){put(0);let i=0,t;const nx=()=>{clearTimeout(t);if(i>=tape.length)return unbox();const[w,x]=tape[i++];screen_(`<img src="${w}.jpg" alt=""><h3>⏵ شريط ${i}/4</h3><p>${x}</p><button id="sk">التالي</button>`);$('s').style.filter='sepia(.5) contrast(1.15)';voice('n',x);beep(70,.3);$('sk').onclick=nx;t=setTimeout(nx,7000)};nx()}
+function unbox(){put(1);const a=[['📦','افتح الكرتونة'],['📱','طلّع الموبايل ١٧ برو ماكس'],['✨','ركّب السكرينة'],['🛡️','ركّب الجراب'],['📶','شغّل الراوتر الجديد باسمك'],['🎒','حط الموبايل في الشنطة']];let i=0;window.ub=()=>{beep(600+i*90);if(++i>=a.length)return house();draw()};const draw=()=>screen_(`<div style="font-size:90px">${a[i][0]}</div>${btn(a[i][1],'ub()')}`);draw()}
+let hired=0;
+function house(){put(2);hide();stage='free';$('pad').hidden=$('bag').hidden=false;$('goal').textContent='ده بيتك. اتمشّى، وافتح الشنطة 🎒';}
+function phone(){$('pad').hidden=true;screen_(`<h3>📱 موبايل سامي</h3><div>${btn('🛍️ المتجر','store()')}${btn('💬 الشات',"note_('مفيش رسايل لسه')")}${btn('🏦 البنك',"note_('رصيدك: ٢٠٠٬٠٠٠٬٠٠٠ جنيه... منين دول؟')")}${btn('رجوع','back()')}</div><p id="nt"></p>`)}
+const note_=t=>$('nt').textContent=t,back=()=>{hide();$('pad').hidden=false};
+function store(){screen_(`<h3>نار الصحرا</h3><p>اعمل حساب في اللعبة (اسم لعب بس)</p><input id="nm" maxlength="14" placeholder="اسمك في اللعبة">${btn('نزّل والعب','game()')}`)}
+function game(){let h=0;window.hit=()=>{beep(150,.1);if(++h>=5)return call();d()};const d=()=>screen_(`<p>صيب الأعداء ${h}/5</p><button onclick="hit()" style="position:absolute;left:${10+Math.random()*75}%;top:${20+Math.random()*65}%;font-size:34px">🎯</button>`);d()}
+function call(){[0,600,1200].forEach(m=>setTimeout(()=>beep(950,.4),m));navigator.vibrate&&navigator.vibrate([500,200,500]);screen_(`<img src="unknown.jpg" alt=""><h3>مكالمة من رقم مجهول</h3>${btn('رد','answer()')}`)}
+function answer(){hide();talk([['unknown','أنا عارفك... وهجيبك.'],['unknown','وبالأمارة، اسمك سامي. عارف أنا هجيبك إزاي؟'],['sami','إنت مين؟! وعرفت اسمي منين؟']],lock)}
+function lock(){let n=10;const t=()=>{if(n<0)return talk([['n','رسالة: تم سحب ٥٠٬٠٠٠٬٠٠٠ جنيه من رصيدك البنكي.'],['sami','فلوسي! إزاي دخل على حسابي؟']],family);screen_(`<h1>🔒 الموبايل اتشفّر</h1><h1>${n--}</h1>`,'#300');beep(100,.1);setTimeout(t,1000)};t()}
+function family(){put(3);stage='free';hide();$('pad').hidden=$('bag').hidden=true;$('goal').textContent='الباب بيتفتح...';talk([['sara','سامي، إحنا رجعنا. مالك وشك أصفر كده؟'],['mina','بابا بابا! أنا جيت الدنيا إزاي؟'],['sami','لما تكبر هتعرف يا مينا.'],['mina','لأ، أنا عايز أعرف دلوقتي! ده شكله سر خطير!'],['sara','السر إنك تغسل إيدك وتروح أوضتك يا أستاذ.'],['n','مينا دخل أوضته وهو لسه متحمس.'],['sara','تعالى... إيًا كان اللي مضايقك، إحنا مع بعض.'],['n','سامي حضن سارة، ولأول مرة النهارده حس بالأمان.'],['unknown','حضن حلو. لو ما نفذتش اللي هقوله، مراتك وابنك هيموتوا.'],['sami','لأ! محدش هيلمسهم.']],()=>screen_(`<h3>هتحمي عيلتك إزاي؟</h3>${btn('أجيب بودي جارد','pick(1)')}${btn('أبلّغ الشرطة','pick(0)')}`))}
+function pick(b){hide();talk([b?['n','البودي جارد وصل ووقف على الباب... وموبايله رن برقم مجهول.']:['n','الظابط قال: «هنتابع». وبعدها بدقيقة وصلتك رسالة: قلت لك ما تكلمش حد.'],['unknown','الحلقة الجاية هتعرف أنا مين.']],()=>screen_(`<h2>نهاية الجزء الأول</h2>${btn('القائمة','menu()')}`))}
+document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);K[b.dataset.k]=1};b.onpointerup=b.onpointercancel=()=>K[b.dataset.k]=0});
+try{const c=$('c'),r=new THREE.WebGLRenderer({canvas:c});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.1,60);cam.rotation.order='YXZ';cam.position.set(-.95,1.75,-1);cam.rotation.y=3.9;
+$('goal').textContent='بيحمّل البيت...';new THREE.GLTFLoader().load('hall.glb',m=>{m.scene.traverse(o=>{if(o.isMesh){const t=o.material.map;o.material=new THREE.MeshBasicMaterial({map:t,side:2,color:0xcccccc})}});sc.add(m.scene);$('goal').textContent=''},undefined,()=>$('goal').textContent='البيت ما حمّلش: اتأكد إن hall.glb مرفوع');
+let lx=null;c.onpointerdown=e=>lx=e.clientX;c.onpointerup=()=>lx=null;c.onpointermove=e=>{if(lx!=null){cam.rotation.y+=(e.clientX-lx)*.005;lx=e.clientX}};
+let last=0;const loop=t=>{requestAnimationFrame(loop);const d=Math.min((t-last)/1000,.05);last=t;if(c.width!=Math.floor(innerWidth*r.getPixelRatio())||c.height!=Math.floor(innerHeight*r.getPixelRatio())){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+const y=cam.rotation.y+=((K.l||0)-(K.r||0))*1.8*d,v=((K.f||0)-(K.b||0))*2*d,p=cam.position;p.x=Math.max(-4,Math.min(2.2,p.x-Math.sin(y)*v));p.z=Math.max(-4,Math.min(2.2,p.z-Math.cos(y)*v));r.render(sc,cam)};requestAnimationFrame(loop)}catch(e){$('goal').textContent='محتاج نت و3D عشان البيت يظهر'}
+let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+function install(){if(ip){ip.prompt();ip=null}else alert('من Chrome دوس على ⋮ فوق، واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». ولو متثبتة هتلاقيها وسط تطبيقاتك.')}
+menu();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
